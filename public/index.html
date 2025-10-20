@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base AI Agent - Send Crypto & Tweet</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            margin-bottom: 20px;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .wallet-info {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+        }
+
+        .wallet-info h3 {
+            color: #333;
+            font-size: 14px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .wallet-address {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            color: #667eea;
+            word-break: break-all;
+            background: white;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        .balance {
+            font-size: 18px;
+            font-weight: bold;
+            color: #28a745;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            color: #333;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 25px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(40, 167, 69, 0.4);
+        }
+
+        .btn-twitter {
+            background: #1DA1F2;
+            color: white;
+        }
+
+        .btn-twitter:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(29, 161, 242, 0.4);
+        }
+
+        .btn-generate {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-generate:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(245, 87, 108, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 14px;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .tx-link {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .tx-link:hover {
+            text-decoration: underline;
+        }
+
+        .helper-text {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .payment-success {
+            background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+
+        .payment-success h2 {
+            font-size: 24px;
+            margin-bottom: 15px;
+        }
+
+        .payment-details {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .payment-detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .payment-detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .payment-detail-label {
+            font-weight: 600;
+        }
+
+        .payment-detail-value {
+            font-family: 'Courier New', monospace;
+            word-break: break-all;
+            text-align: right;
+            max-width: 60%;
+        }
+
+        .tweet-preview {
+            background: #f8f9fa;
+            border: 2px solid #1DA1F2;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            position: relative;
+        }
+
+        .tweet-preview::before {
+            content: "🐦";
+            position: absolute;
+            top: -15px;
+            left: 20px;
+            background: white;
+            padding: 0 10px;
+            font-size: 24px;
+        }
+
+        .tweet-preview h3 {
+            color: #1DA1F2;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .tweet-text {
+            color: #333;
+            font-size: 16px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .tweet-char-count {
+            text-align: right;
+            color: #666;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .section-title {
+            color: #333;
+            font-size: 20px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .full-width-btn {
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Main Card -->
+        <div class="card" id="mainCard">
+            <h1>🤖 Spot Bot</h1>
+            <p class="subtitle">Make Payment, Generate Tweet, and Post to Twitter</p>
+
+            <div class="wallet-info" id="walletInfo">
+                <h3>Agent Wallet</h3>
+                <div class="wallet-address" id="walletAddress">Loading...</div>
+                <div class="balance" id="walletBalance">Balance: Loading...</div>
+            </div>
+
+            <form id="transferForm">
+                <div class="form-group">
+                    <label for="toAddress">Recipient Address</label>
+                    <input 
+                        type="text" 
+                        id="toAddress" 
+                        placeholder="0x..." 
+                        required
+                    >
+                    <p class="helper-text">Enter the Ethereum address to send funds to</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="amount">Amount</label>
+                    <input 
+                        type="number" 
+                        id="amount" 
+                        placeholder="0.001" 
+                        step="0.000001"
+                        min="0"
+                        required
+                    >
+                    <p class="helper-text">Amount in ETH to send</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="assetId">Asset</label>
+                    <select id="assetId">
+                        <option value="eth">ETH (Ethereum)</option>
+                        <option value="usdc">USDC</option>
+                    </select>
+                </div>
+
+                <div class="button-group">
+                    <button type="button" class="btn-secondary" id="faucetBtn">
+                        🚰 Get Testnet Funds
+                    </button>
+                    <button type="submit" class="btn-primary" id="sendBtn">
+                        💸 Send Crypto
+                    </button>
+                </div>
+            </form>
+
+            <div id="messageContainer"></div>
+        </div>
+
+        <!-- Payment Success Card (Hidden Initially) -->
+        <div class="card hidden" id="paymentSuccessCard">
+            <div class="payment-success">
+                <h2>✅ Payment Successful!</h2>
+                <div class="payment-details">
+                    <div class="payment-detail-row">
+                        <span class="payment-detail-label">Amount:</span>
+                        <span class="payment-detail-value" id="successAmount">-</span>
+                    </div>
+                    <div class="payment-detail-row">
+                        <span class="payment-detail-label">Asset:</span>
+                        <span class="payment-detail-value" id="successAsset">-</span>
+                    </div>
+                    <div class="payment-detail-row">
+                        <span class="payment-detail-label">To:</span>
+                        <span class="payment-detail-value" id="successRecipient">-</span>
+                    </div>
+                    <div class="payment-detail-row">
+                        <span class="payment-detail-label">Transaction:</span>
+                        <span class="payment-detail-value">
+                            <a href="#" id="successTxLink" target="_blank" class="tx-link" style="color: white; text-decoration: underline;">
+                                View on BaseScan
+                            </a>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn-twitter full-width-btn" id="tweetAboutPaymentBtn">
+                🐦 Tweet About This Payment
+            </button>
+        </div>
+
+        <!-- Tweet Generation Card (Hidden Initially) -->
+        <div class="card hidden" id="tweetGenerationCard">
+            <h2 class="section-title">📝 Generate Tweet</h2>
+
+            <form id="tweetForm">
+                <div class="form-group">
+                    <label for="companyName">Company Name</label>
+                    <input 
+                        type="text" 
+                        id="companyName" 
+                        placeholder="e.g., Acme Corp" 
+                        required
+                    >
+                    <p class="helper-text">Enter the name of your company or organization</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="twitterHandle">Twitter Handle</label>
+                    <input 
+                        type="text" 
+                        id="twitterHandle" 
+                        placeholder="e.g., acmecorp (without @)" 
+                        required
+                    >
+                    <p class="helper-text">Your Twitter handle (without the @ symbol)</p>
+                </div>
+
+                <div class="form-group">
+                    <label for="aiModel">AI Model</label>
+                    <select id="aiModel" required>
+                        <option value="openai">OpenAI GPT-4o-mini</option>
+                    </select>
+                    <p class="helper-text">Select the AI model to generate your tweet</p>
+                </div>
+
+                <button type="submit" class="btn-generate full-width-btn" id="generateTweetBtn">
+                    ✨ Generate Tweet
+                </button>
+            </form>
+
+            <div id="tweetMessageContainer"></div>
+        </div>
+
+        <!-- Tweet Preview Card (Hidden Initially) -->
+        <div class="card hidden" id="tweetPreviewCard">
+            <h2 class="section-title">🎯 Tweet Preview</h2>
+
+            <div class="tweet-preview">
+                <div class="tweet-text" id="generatedTweetText">Your generated tweet will appear here...</div>
+                <div class="tweet-char-count" id="tweetCharCount">0 / 280 characters</div>
+            </div>
+
+            <div class="form-group">
+                <label for="editTweetText">Edit Tweet (Optional)</label>
+                <textarea 
+                    id="editTweetText" 
+                    placeholder="You can edit the generated tweet here..."
+                    maxlength="280"
+                ></textarea>
+                <p class="helper-text">Feel free to customize the tweet before posting</p>
+            </div>
+
+            <div class="button-group">
+                <button class="btn-secondary" id="regenerateTweetBtn">
+                    🔄 Regenerate
+                </button>
+                <button class="btn-twitter" id="postTweetBtn">
+                    🐦 Post Tweet
+                </button>
+            </div>
+
+            <div id="postTweetMessageContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+
+        // Store payment details for tweet generation
+        let lastPayment = {
+            amount: null,
+            assetId: null,
+            recipient: null,
+            txHash: null,
+            txLink: null,
+        };
+
+        // Load wallet info on page load
+        async function loadWalletInfo() {
+            try {
+                const response = await fetch(`${API_URL}/wallet`);
+                const data = await response.json();
+
+                document.getElementById('walletAddress').textContent = data.address;
+                
+                const ethBalance = data.balances?.eth || '0';
+                document.getElementById('walletBalance').textContent = `Balance: ${ethBalance} ETH`;
+            } catch (error) {
+                console.error('Error loading wallet info:', error);
+                showMessage('Failed to load wallet info', 'error');
+            }
+        }
+
+        // Request faucet funds
+        document.getElementById('faucetBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('faucetBtn');
+            const originalText = btn.innerHTML;
+            
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="loading"></span> Requesting...';
+                
+                const response = await fetch(`${API_URL}/faucet`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showMessage(`✅ Faucet funds received! <br> Tx: <a href="https://sepolia.basescan.org/tx/${data.transactionHash}" target="_blank" class="tx-link">${data.transactionHash?.substring(0, 10)}...</a>`, 'success');
+                    await loadWalletInfo();
+                } else {
+                    showMessage(`❌ ${data.error}: ${data.message}`, 'error');
+                }
+            } catch (error) {
+                showMessage('❌ Failed to request faucet funds', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        });
+
+        // Handle transfer form submission
+        document.getElementById('transferForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('sendBtn');
+            const originalText = btn.innerHTML;
+            
+            const toAddress = document.getElementById('toAddress').value;
+            const amount = document.getElementById('amount').value;
+            const assetId = document.getElementById('assetId').value;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="loading"></span> Sending...';
+                
+                const response = await fetch(`${API_URL}/transfer`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        toAddress,
+                        amount,
+                        assetId,
+                    }),
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Store payment details
+                    lastPayment = {
+                        amount: amount,
+                        assetId: assetId.toUpperCase(),
+                        recipient: toAddress,
+                        txHash: data.transactionHash,
+                        txLink: data.transactionLink,
+                    };
+
+                    // Show success card
+                    showPaymentSuccess(lastPayment);
+
+                    // Clear form
+                    document.getElementById('transferForm').reset();
+                    await loadWalletInfo();
+                } else {
+                    showMessage(`❌ ${data.error}: ${data.message}`, 'error');
+                }
+            } catch (error) {
+                showMessage('❌ Failed to send transfer', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        });
+
+        // Show payment success card
+        function showPaymentSuccess(payment) {
+            document.getElementById('successAmount').textContent = `${payment.amount} ${payment.assetId}`;
+            document.getElementById('successAsset').textContent = payment.assetId;
+            document.getElementById('successRecipient').textContent = `${payment.recipient.substring(0, 10)}...${payment.recipient.substring(payment.recipient.length - 8)}`;
+            document.getElementById('successTxLink').href = payment.txLink;
+
+            document.getElementById('paymentSuccessCard').classList.remove('hidden');
+            
+            // Scroll to success card
+            document.getElementById('paymentSuccessCard').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Tweet About Payment button
+        document.getElementById('tweetAboutPaymentBtn').addEventListener('click', () => {
+            document.getElementById('tweetGenerationCard').classList.remove('hidden');
+            document.getElementById('tweetGenerationCard').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        // Handle tweet generation form
+        document.getElementById('tweetForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('generateTweetBtn');
+            const originalText = btn.innerHTML;
+            
+            const companyName = document.getElementById('companyName').value;
+            const twitterHandle = document.getElementById('twitterHandle').value;
+            const aiModel = document.getElementById('aiModel').value;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="loading"></span> Generating...';
+                
+                const response = await fetch(`${API_URL}/generate-tweet`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        companyName,
+                        twitterHandle,
+                        amount: lastPayment.amount,
+                        assetId: lastPayment.assetId,
+                        aiModel,
+                    }),
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showTweetPreview(data.tweet);
+                    showTweetMessage('✅ Tweet generated successfully!', 'success');
+                } else {
+                    showTweetMessage(`❌ ${data.error}: ${data.message}`, 'error');
+                }
+            } catch (error) {
+                showTweetMessage('❌ Failed to generate tweet', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        });
+
+        // Show tweet preview
+        function showTweetPreview(tweetText) {
+            document.getElementById('generatedTweetText').textContent = tweetText;
+            document.getElementById('editTweetText').value = tweetText;
+            document.getElementById('tweetCharCount').textContent = `${tweetText.length} / 280 characters`;
+            
+            document.getElementById('tweetPreviewCard').classList.remove('hidden');
+            document.getElementById('tweetPreviewCard').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Update character count when editing
+        document.getElementById('editTweetText').addEventListener('input', (e) => {
+            const length = e.target.value.length;
+            document.getElementById('tweetCharCount').textContent = `${length} / 280 characters`;
+            document.getElementById('generatedTweetText').textContent = e.target.value;
+        });
+
+        // Regenerate tweet
+        document.getElementById('regenerateTweetBtn').addEventListener('click', () => {
+            document.getElementById('tweetForm').dispatchEvent(new Event('submit'));
+        });
+
+        // Post tweet
+        document.getElementById('postTweetBtn').addEventListener('click', async () => {
+            const btn = document.getElementById('postTweetBtn');
+            const originalText = btn.innerHTML;
+            
+            const tweetText = document.getElementById('editTweetText').value || document.getElementById('generatedTweetText').textContent;
+
+            try {
+                btn.disabled = true;
+                btn.innerHTML = '<span class="loading"></span> Posting...';
+                
+                const response = await fetch(`${API_URL}/post-tweet`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        tweetText,
+                    }),
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showPostTweetMessage(`✅ Tweet posted successfully! <br> <a href="${data.tweetUrl}" target="_blank" class="tx-link">View on Twitter</a>`, 'success');
+                } else {
+                    showPostTweetMessage(`❌ ${data.error}: ${data.message}`, 'error');
+                }
+            } catch (error) {
+                showPostTweetMessage('❌ Failed to post tweet', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        });
+
+        // Show message helpers
+        function showMessage(message, type) {
+            const container = document.getElementById('messageContainer');
+            container.innerHTML = `<div class="message ${type}">${message}</div>`;
+            
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 10000);
+        }
+
+        function showTweetMessage(message, type) {
+            const container = document.getElementById('tweetMessageContainer');
+            container.innerHTML = `<div class="message ${type}">${message}</div>`;
+            
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 10000);
+        }
+
+        function showPostTweetMessage(message, type) {
+            const container = document.getElementById('postTweetMessageContainer');
+            container.innerHTML = `<div class="message ${type}">${message}</div>`;
+            
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 10000);
+        }
+
+        // Load wallet info on page load
+        loadWalletInfo();
+        
+        // Refresh wallet info every 30 seconds
+        setInterval(loadWalletInfo, 30000);
+    </script>
+</body>
+</html>
